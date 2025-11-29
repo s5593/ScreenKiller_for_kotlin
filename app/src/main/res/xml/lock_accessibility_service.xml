@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <accessibility-service
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:notificationTimeout="100"
-    android:canPerformGestures="false"
-    android:canRequestFilterKeyEvents="false"
     android:description="@string/a11y_service_desc"
-    android:settingsActivity=""
-    android:summary="@string/a11y_service_summary"
-    android:accessibilityFlags="flagReportViewIds"
-    android:nonInteractiveUiTimeout="10000"
-    android:interactiveUiTimeout="5000"
-    android:canRetrieveWindowContent="false" />
+    android:summary="@string/a11y_service_name"
+    android:accessibilityEventTypes="typeAllMask"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="0"
+    android:canPerformGestures="true"
+    android:accessibilityFlags="flagDefault" />

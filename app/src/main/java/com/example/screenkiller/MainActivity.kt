@@ -1,47 +1,19 @@
 package com.example.screenkiller
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.screenkiller.ui.theme.ScreenKillerTheme
+import com.example.screenkiller.SettingActivity
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            ScreenKillerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
-        }
-    }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+        // 앱 실행 → 바로 SettingActivity로 이동
+        startActivity(Intent(this, SettingActivity::class.java))
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    ScreenKillerTheme {
-        Greeting("Android")
+        // MainActivity는 더 이상 필요 없음
+        finish()
     }
 }

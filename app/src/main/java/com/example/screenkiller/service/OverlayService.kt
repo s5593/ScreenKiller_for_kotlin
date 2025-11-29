@@ -23,10 +23,14 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= 34) {
-            // targetSdk 34+ : 타입 함께 전달 (Manifest에도 foregroundServiceType 지정 필요)
-            startForeground(1001, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            startForeground(
+                1001,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
         } else {
             startForeground(1001, notification)
         }
@@ -37,7 +41,8 @@ class OverlayService : Service() {
 
     private fun buildNotification(): Notification {
         val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, SettingActivity::class.java),
+            this, 0,
+            Intent(this, SettingActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(this, "overlay_service")
@@ -76,15 +81,24 @@ class OverlayService : Service() {
             y = AppPreferences.getHandleY(this@OverlayService)
         }
 
-        image.setOnLongClickListener {
+        // ✅ 클릭하면 화면 잠금
+        image.setOnClickListener {
+            // 여기서 LockManager가 접근성 서비스 켜져 있으면 즉시 화면 잠금
+            // 안 켜져 있으면 접근성 설정 화면으로 이동
             LockManager.turnScreenOff(this)
         }
 
+        // ✅ 드래그 + 위치 저장 + performClick 연결
         image.setOnTouchListener(object : View.OnTouchListener {
             private var lastX = 0
             private var lastY = 0
             private var downX = 0
             private var downY = 0
+            private var isDragging = false
+
+            // 너무 작은 움직임은 클릭으로 처리하기 위한 기준
+            private val touchSlop = ViewConfiguration.get(this@OverlayService).scaledTouchSlop
+
             override fun onTouch(v: View?, event: MotionEvent): Boolean {
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
@@ -92,17 +106,40 @@ class OverlayService : Service() {
                         lastY = params!!.y
                         downX = event.rawX.toInt()
                         downY = event.rawY.toInt()
+                        isDragging = false
                     }
+
                     MotionEvent.ACTION_MOVE -> {
-                        params!!.x = lastX + (event.rawX.toInt() - downX)
-                        params!!.y = lastY + (event.rawY.toInt() - downY)
-                        windowManager.updateViewLayout(handleView, params)
+                        val dx = event.rawX.toInt() - downX
+                        val dy = event.rawY.toInt() - downY
+
+                        // 일정 이상 움직이면 드래그로 판단
+                        if (!isDragging && (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop)) {
+                            isDragging = true
+                        }
+
+                        if (isDragging) {
+                            params!!.x = lastX + dx
+                            params!!.y = lastY + dy
+                            windowManager.updateViewLayout(handleView, params)
+                        }
                     }
+
                     MotionEvent.ACTION_UP -> {
-                        AppPreferences.setHandlePosition(this@OverlayService, params!!.x, params!!.y)
+                        // 손 뗐을 때 드래그가 아니었다면 클릭으로 처리
+                        if (!isDragging) {
+                            v?.performClick()
+                        }
+                        // 위치 저장
+                        AppPreferences.setHandlePosition(
+                            this@OverlayService,
+                            params!!.x,
+                            params!!.y
+                        )
                     }
                 }
-                return false
+                // 우리가 터치를 모두 처리했으니 true 반환
+                return true
             }
         })
 
